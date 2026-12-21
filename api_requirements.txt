@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+python-multipart
+ultralytics==8.4.37
+numpy
+opencv-python
+Pillow
+scipy
