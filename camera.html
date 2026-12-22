@@ -1,0 +1,679 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Product Inspection</title>
+
+<style>
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    padding: 24px;
+    font-family: Arial, sans-serif;
+    background: #f5f7fb;
+    color: #172033;
+}
+
+.inspection-card {
+    max-width: 900px;
+    margin: auto;
+    padding: 24px;
+    background: white;
+    border: 1px solid #e4e8f0;
+    border-radius: 16px;
+}
+
+h2 { margin-top: 0; }
+
+.hint {
+    color: #64748b;
+    font-size: 14px;
+}
+
+.panel {
+    padding: 14px;
+    border: 1px solid #e4e8f0;
+    border-radius: 12px;
+    margin-top: 16px;
+}
+
+.api-row {
+    margin-bottom: 18px;
+}
+
+label {
+    display: block;
+    margin-bottom: 7px;
+    font-weight: bold;
+}
+
+input[type="url"],
+input[type="file"] {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+}
+
+.actions {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 14px 0;
+}
+
+button {
+    border: 0;
+    border-radius: 8px;
+    padding: 11px 16px;
+    cursor: pointer;
+    font-weight: bold;
+    background: #173b72;
+    color: white;
+}
+
+button.secondary {
+    background: #e8eef8;
+    color: #173b72;
+}
+
+button.danger {
+    background: #9f2635;
+}
+
+button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+}
+
+.preview-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    gap: 16px;
+}
+
+video,
+.preview-image {
+    width: 100%;
+    max-height: 360px;
+    object-fit: contain;
+    background: #101827;
+    border-radius: 8px;
+}
+
+.preview-image {
+    background: #eef2f7;
+}
+
+.hidden {
+    display: none !important;
+}
+
+#status {
+    margin-top: 14px;
+    padding: 12px;
+    border-radius: 8px;
+    background: #f1f5f9;
+    white-space: pre-wrap;
+}
+
+#status.error {
+    background: #fff1f2;
+    color: #9f1239;
+}
+
+#status.success {
+    background: #ecfdf5;
+    color: #065f46;
+}
+
+.result-summary {
+    padding: 14px;
+    border-radius: 10px;
+    background: #f1f5f9;
+    margin-bottom: 14px;
+}
+
+.result-images {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+}
+
+.result-images img {
+    width: 100%;
+    max-height: 300px;
+    object-fit: contain;
+    background: #eef2f7;
+    border-radius: 8px;
+}
+
+pre {
+    overflow: auto;
+    padding: 12px;
+    border-radius: 8px;
+    background: #0f172a;
+    color: #e2e8f0;
+    font-size: 12px;
+}
+
+@media (max-width: 600px) {
+    body { padding: 12px; }
+    .inspection-card { padding: 16px; }
+}
+</style>
+</head>
+
+<body>
+
+<main class="inspection-card">
+
+<h2>AI Product Inspection</h2>
+
+<p class="hint">
+Capture a product image or upload one, then send it to the AI inspection API.
+</p>
+
+<div class="api-row">
+    <label for="apiUrl">Inspection API URL</label>
+    <input
+        id="apiUrl"
+        type="url"
+        value="http://127.0.0.1:8000/inspect"
+    >
+</div>
+
+<!-- Upload Image -->
+<div class="panel">
+
+<h3>Upload Product Image</h3>
+
+<input id="fileInput" type="file" accept="image/*">
+
+<div class="actions">
+    <button id="uploadInspectBtn" type="button">
+        Inspect Uploaded Image
+    </button>
+</div>
+
+</div>
+
+<!-- Camera -->
+<div class="panel">
+
+<h3>Use Laptop Camera</h3>
+
+<div class="actions">
+
+    <button id="openCameraBtn" class="secondary" type="button">
+        Open Camera
+    </button>
+
+    <button id="captureBtn" type="button" disabled>
+        Capture Image
+    </button>
+
+    <button id="retakeBtn" class="secondary" type="button" disabled>
+        Retake
+    </button>
+
+    <button id="closeCameraBtn" class="danger" type="button" disabled>
+        Close Camera
+    </button>
+
+</div>
+
+<div class="preview-grid">
+
+    <div>
+        <video id="video" autoplay playsinline muted class="hidden"></video>
+        <p id="cameraPlaceholder" class="hint">
+            Camera preview will appear here.
+        </p>
+    </div>
+
+    <div>
+        <img
+            id="capturedPreview"
+            class="preview-image hidden"
+            alt="Captured product"
+        >
+        <p id="capturePlaceholder" class="hint">
+            Captured image will appear here.
+        </p>
+    </div>
+
+</div>
+
+<div class="actions">
+    <button id="cameraInspectBtn" type="button" disabled>
+        Inspect Captured Image
+    </button>
+</div>
+
+</div>
+
+<div id="status">
+Ready. Choose an image or open the camera.
+</div>
+
+<!-- AI Results -->
+<section id="result" class="hidden">
+
+    <div id="resultSummary" class="result-summary"></div>
+
+    <div id="resultImages" class="result-images"></div>
+
+    <h3>Full API Response</h3>
+
+    <pre id="resultJson"></pre>
+
+</section>
+
+</main>
+
+<script>
+
+const apiUrlInput = document.getElementById("apiUrl");
+const fileInput = document.getElementById("fileInput");
+const video = document.getElementById("video");
+const capturedPreview = document.getElementById("capturedPreview");
+
+const statusBox = document.getElementById("status");
+const resultSection = document.getElementById("result");
+const resultSummary = document.getElementById("resultSummary");
+const resultImages = document.getElementById("resultImages");
+const resultJson = document.getElementById("resultJson");
+
+let cameraStream = null;
+let capturedBlob = null;
+let capturedObjectUrl = null;
+
+
+// Status message
+function setStatus(message, type = "") {
+
+    statusBox.textContent = message;
+    statusBox.className = type;
+
+}
+
+
+// Loading state
+function setBusy(busy) {
+
+    document.getElementById("uploadInspectBtn").disabled = busy;
+
+    document.getElementById("cameraInspectBtn").disabled =
+        busy || !capturedBlob;
+
+    document.getElementById("openCameraBtn").disabled = busy;
+
+}
+
+
+// Display returned images
+function showImage(container, title, source) {
+
+    let dataUrl = null;
+
+    if (typeof source === "string" && source.length) {
+
+        if (
+            source.startsWith("data:image/") ||
+            source.startsWith("http://") ||
+            source.startsWith("https://")
+        ) {
+            dataUrl = source;
+        } else {
+            dataUrl = "data:image/png;base64," + source;
+        }
+
+    } else if (source && typeof source === "object") {
+
+        if (typeof source.data === "string") {
+            dataUrl = source.data.startsWith("data:")
+                ? source.data
+                : "data:image/png;base64," + source.data;
+        }
+
+        else if (typeof source.base64 === "string") {
+            dataUrl = "data:image/png;base64," + source.base64;
+        }
+
+    }
+
+    if (!dataUrl) return;
+
+    const wrapper = document.createElement("div");
+
+    const heading = document.createElement("h3");
+    heading.textContent = title;
+
+    const image = document.createElement("img");
+    image.alt = title;
+    image.src = dataUrl;
+
+    wrapper.append(heading, image);
+    container.appendChild(wrapper);
+
+}
+
+
+// Display AI result
+function renderResult(data) {
+
+    resultSection.classList.remove("hidden");
+
+    const status = data.status ?? data.result ?? "No status returned";
+
+    const score = data.anomaly_score ?? data.score;
+
+    const threshold = data.threshold;
+
+    resultSummary.textContent =
+        "Inspection status: " + status +
+        (score !== undefined ? " | Anomaly score: " + score : "") +
+        (threshold !== undefined ? " | Threshold: " + threshold : "");
+
+    resultImages.innerHTML = "";
+
+    showImage(resultImages, "Heatmap", data.heatmap);
+
+    showImage(resultImages, "Overlay", data.overlay);
+
+    showImage(
+        resultImages,
+        "YOLO Annotated Image",
+        data.yolo_annotated
+    );
+
+    resultJson.textContent = JSON.stringify(data, null, 2);
+
+}
+
+
+// Send image to FastAPI
+async function inspectImage(file) {
+
+    if (!file) {
+
+        setStatus("Please choose or capture an image first.", "error");
+
+        return;
+    }
+
+    const endpoint = apiUrlInput.value.trim();
+
+    if (!endpoint) {
+
+        setStatus("Enter the API URL.", "error");
+
+        return;
+    }
+
+    const formData = new FormData();
+
+    // FastAPI expects the uploaded file field to be named "file".
+    formData.append("file", file, file.name || "product-capture.jpg");
+
+    setBusy(true);
+
+    resultSection.classList.add("hidden");
+
+    setStatus("Sending image to AI model...");
+
+    try {
+
+        const response = await fetch(endpoint, {
+            method: "POST",
+            body: formData
+        });
+
+        const rawText = await response.text();
+
+        let data;
+
+        try {
+            data = JSON.parse(rawText);
+        } catch {
+            data = { response: rawText };
+        }
+
+        if (!response.ok) {
+
+            throw new Error(
+                "API returned HTTP " +
+                response.status +
+                ": " +
+                (data.detail || rawText)
+            );
+
+        }
+
+        renderResult(data);
+
+        setStatus("Inspection completed successfully.", "success");
+
+    } catch (error) {
+
+        setStatus(
+            "Could not connect to the inspection API.\n" +
+            error.message +
+            "\n\nCheck API URL, server status, and CORS settings.",
+            "error"
+        );
+
+    } finally {
+
+        setBusy(false);
+
+    }
+
+}
+
+
+// Upload image inspection
+document.getElementById("uploadInspectBtn")
+.addEventListener("click", () => {
+
+    inspectImage(fileInput.files && fileInput.files[0]);
+
+});
+
+
+// Open camera
+document.getElementById("openCameraBtn")
+.addEventListener("click", async () => {
+
+    try {
+
+        if (!navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia) {
+
+            throw new Error("Camera access is not supported.");
+
+        }
+
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: true,
+            audio: false
+        });
+
+        video.srcObject = cameraStream;
+
+        video.classList.remove("hidden");
+
+        document.getElementById("cameraPlaceholder")
+        .classList.add("hidden");
+
+        document.getElementById("captureBtn").disabled = false;
+
+        document.getElementById("closeCameraBtn").disabled = false;
+
+        setStatus("Camera is open. Place product in front of it.");
+
+    } catch (error) {
+
+        setStatus(
+            "Could not open camera: " +
+            error.message +
+            ". Allow camera permission and use HTTPS or localhost.",
+            "error"
+        );
+
+    }
+
+});
+
+
+// Capture image
+document.getElementById("captureBtn")
+.addEventListener("click", () => {
+
+    if (!video.videoWidth || !video.videoHeight) {
+
+        setStatus("Camera is not ready yet.", "error");
+
+        return;
+    }
+
+    const canvas = document.createElement("canvas");
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    canvas.getContext("2d").drawImage(
+        video,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+    );
+
+    canvas.toBlob((blob) => {
+
+        if (!blob) {
+
+            setStatus("Could not capture image.", "error");
+
+            return;
+        }
+
+        capturedBlob = blob;
+
+        if (capturedObjectUrl) {
+            URL.revokeObjectURL(capturedObjectUrl);
+        }
+
+        capturedObjectUrl = URL.createObjectURL(blob);
+
+        capturedPreview.src = capturedObjectUrl;
+
+        capturedPreview.classList.remove("hidden");
+
+        document.getElementById("capturePlaceholder")
+        .classList.add("hidden");
+
+        document.getElementById("cameraInspectBtn").disabled = false;
+
+        document.getElementById("retakeBtn").disabled = false;
+
+        setStatus("Image captured successfully.");
+
+    }, "image/jpeg", 0.92);
+
+});
+
+
+// Retake image
+document.getElementById("retakeBtn")
+.addEventListener("click", () => {
+
+    capturedBlob = null;
+
+    capturedPreview.classList.add("hidden");
+
+    document.getElementById("capturePlaceholder")
+    .classList.remove("hidden");
+
+    document.getElementById("cameraInspectBtn").disabled = true;
+
+    document.getElementById("retakeBtn").disabled = true;
+
+    setStatus("Ready to capture another image.");
+
+});
+
+
+// Inspect camera image
+document.getElementById("cameraInspectBtn")
+.addEventListener("click", () => {
+
+    if (capturedBlob) {
+
+        const file = new File(
+            [capturedBlob],
+            "product-capture.jpg",
+            { type: "image/jpeg" }
+        );
+
+        inspectImage(file);
+
+    }
+
+});
+
+
+// Close camera
+document.getElementById("closeCameraBtn")
+.addEventListener("click", () => {
+
+    if (cameraStream) {
+
+        cameraStream.getTracks().forEach(track => track.stop());
+
+    }
+
+    cameraStream = null;
+
+    video.srcObject = null;
+
+    video.classList.add("hidden");
+
+    document.getElementById("cameraPlaceholder")
+    .classList.remove("hidden");
+
+    document.getElementById("captureBtn").disabled = true;
+
+    document.getElementById("closeCameraBtn").disabled = true;
+
+    setStatus("Camera closed.");
+
+});
+
+
+// Cleanup
+window.addEventListener("beforeunload", () => {
+
+    if (cameraStream) {
+
+        cameraStream.getTracks().forEach(track => track.stop());
+
+    }
+
+    if (capturedObjectUrl) {
+
+        URL.revokeObjectURL(capturedObjectUrl);
+
+    }
+
+});
+
+</script>
+
+</body>
+</html>
